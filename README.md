@@ -15,6 +15,8 @@ A compact Windows desktop app for monitoring remaining **Gemini** and shared **C
 
 ## Screenshots
 
+Some screenshots are from earlier builds or have been edited to illustrate the interface. Minor visual differences may exist in the released version.
+
 ### Dashboard
 ![Dashboard](screenshots/dashboard.png)
 
@@ -32,9 +34,9 @@ A compact Windows desktop app for monitoring remaining **Gemini** and shared **C
 
 ## Download
 
-Releases will be available on the [GitHub Releases](https://github.com/ZakariaJalboush/AI-Quota-Monitor/releases) page.
+See the [GitHub Releases](https://github.com/ZakariaJalboush/AI-Quota-Monitor/releases) page for all releases.
 
-- **Installer:** `AI-QUOTA-MONITOR-1.0.0-Setup.exe` *(not yet published)*
+- **Installer (v1.0.0):** [AI-QUOTA-MONITOR-1.0.0-Setup.exe](https://github.com/ZakariaJalboush/AI-Quota-Monitor/releases/download/v1.0.0/AI-QUOTA-MONITOR-1.0.0-Setup.exe)
 
 The installer is per-user (no administrator rights required), creates a Start Menu shortcut, offers optional Desktop and **Start with Windows** options, and supports standard Windows uninstall.
 
@@ -60,4 +62,4 @@ The installer is per-user (no administrator rights required), creates a Start Me
 
 ## Unsigned Installer Notice
 
-`AI-QUOTA-MONITOR-1.0.0-Setup.exe` is not digitally code-signed. Windows may display an unrecognized app warning when opening it.
+The installer is not digitally signed. Windows SmartScreen or Smart App Control may display a security warning or block execution.
