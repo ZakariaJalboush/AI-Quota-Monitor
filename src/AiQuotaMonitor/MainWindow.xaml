@@ -1,0 +1,553 @@
+<Window x:Class="AiQuotaMonitor.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:p="clr-namespace:AiQuotaMonitor.Presentation"
+    Title="AI QUOTA MONITOR" Width="1250" Height="790" MinWidth="990" MinHeight="545"
+    Style="{StaticResource {x:Type Window}}" WindowStartupLocation="CenterScreen" WindowStyle="None"
+    Icon="Resources/Monitor.ico" Loaded="Window_Loaded" Closing="Window_Closing" PreviewKeyDown="Window_Key"
+    TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="Grayscale" RenderOptions.BitmapScalingMode="HighQuality">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" GlassFrameThickness="0" ResizeBorderThickness="5" CornerRadius="15" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <Window.Resources>
+        <DataTemplate x:Key="CompactRow">
+            <Grid Margin="0,3,0,3" ToolTip="{Binding Status}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Grid VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition x:Name="CompactAvatarCol" Width="48"/>
+                        <ColumnDefinition x:Name="CompactNameCol" Width="78"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <ContentControl Grid.Column="0" Content="{Binding}" ContentTemplate="{StaticResource Avatar}" Width="40" Height="40" HorizontalAlignment="Left" x:Name="CompactAvatar" ToolTip="{Binding Account.DisplayName}"/>
+                    <TextBlock Grid.Column="1" x:Name="CompactName" Text="{Binding Account.DisplayName}" Margin="0,0,8,0" TextTrimming="CharacterEllipsis"
+                        VerticalAlignment="Center" FontSize="14" FontWeight="Bold" ToolTip="{Binding Account.DisplayName}"/>
+                    <Border Grid.Column="2" x:Name="CompactPlan" Style="{StaticResource PlanChip}" Width="52" Height="22" CornerRadius="11"
+                            Visibility="{Binding HasPlan, Converter={StaticResource BoolVisibility}}" ToolTip="{Binding PlanLabel}">
+                        <TextBlock x:Name="CompactPlanText" Style="{StaticResource PlanChipText}" FontSize="11" Text="{Binding PlanShortLabel}"/>
+                    </Border>
+                </Grid>
+                <ItemsControl Grid.Column="1" Width="168" Height="56" x:Name="Rings" ItemsPanel="{StaticResource Columns}"
+                    ItemsSource="{Binding CompactMeters}" ItemTemplate="{StaticResource Circle}"/>
+                <TextBlock x:Name="ConnectionStatus" Grid.Column="1" Visibility="Collapsed" VerticalAlignment="Center"
+                    HorizontalAlignment="Center" FontSize="12.5" FontWeight="SemiBold" Foreground="#B7EDFF" Text="{Binding Status}"/>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Groups.Count}" Value="0">
+                    <Setter TargetName="Rings" Property="Visibility" Value="Hidden"/>
+                    <Setter TargetName="ConnectionStatus" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Window}}" Value="Mini">
+                    <Setter TargetName="CompactName" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="CompactAvatarCol" Property="Width" Value="40"/>
+                    <Setter TargetName="CompactNameCol" Property="Width" Value="0"/>
+                    <Setter TargetName="CompactAvatar" Property="Width" Value="32"/><Setter TargetName="CompactAvatar" Property="Height" Value="32"/>
+                    <Setter TargetName="CompactPlan" Property="Width" Value="48"/><Setter TargetName="CompactPlan" Property="Height" Value="20"/><Setter TargetName="CompactPlan" Property="CornerRadius" Value="10"/>
+                    <Setter TargetName="CompactPlanText" Property="FontSize" Value="10"/>
+                    <Setter TargetName="Rings" Property="Width" Value="148"/><Setter TargetName="Rings" Property="Height" Value="48"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+        <DataTemplate x:Key="AccountTemplate">
+            <Border Style="{StaticResource AccountRow}" Padding="12,10" MinHeight="80">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="21*" MinWidth="212"/><ColumnDefinition Width="56*"/><ColumnDefinition Width="23*" MinWidth="188"/><ColumnDefinition Width="29"/></Grid.ColumnDefinitions>
+                    <Border BorderBrush="#3C5477" BorderThickness="0,0,1,0" Padding="0,0,12,0">
+                        <Grid VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="61"/>
+                                <ColumnDefinition Width="78"/>
+                                <ColumnDefinition Width="60"/>
+                            </Grid.ColumnDefinitions>
+                            <ContentControl Grid.Column="0" Content="{Binding}" ContentTemplate="{StaticResource Avatar}" Width="49" Height="49" HorizontalAlignment="Left"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Account.DisplayName}" TextTrimming="CharacterEllipsis" FontSize="15" FontWeight="Bold" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="{Binding Account.DisplayName}"/>
+                            <Border Grid.Column="2" Style="{StaticResource PlanChip}"
+                                    Visibility="{Binding HasPlan, Converter={StaticResource BoolVisibility}}"
+                                    ToolTip="{Binding PlanLabel}">
+                                <TextBlock Style="{StaticResource PlanChipText}" Text="{Binding PlanShortLabel}"/>
+                            </Border>
+                        </Grid>
+                    </Border>
+                    <ItemsControl Grid.Column="1" ItemsSource="{Binding Groups}" ItemsPanel="{StaticResource Columns}" ItemTemplate="{StaticResource AccountGroup}"/>
+                    <Grid Grid.Column="2" VerticalAlignment="Center" Margin="6,0,2,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="44*"/>
+                            <ColumnDefinition Width="1"/>
+                            <ColumnDefinition Width="56*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,4,0" ToolTip="{Binding FiveHourResetTooltip}">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource Glyph}" FontSize="13" Foreground="#8EC5FC" Text="&#xE917;" Margin="0,0,5,0"/>
+                                <TextBlock Text="5h" FontSize="13" FontWeight="SemiBold" Foreground="#DCE7FA" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding FiveHourReset}" FontWeight="Bold" HorizontalAlignment="Center" FontSize="13.5" Margin="0,6,0,0" TextTrimming="CharacterEllipsis">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                        <Setter Property="Foreground" Value="#6B82A8"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasFiveHourReset}" Value="True">
+                                                <Setter Property="Foreground" Value="#7DD3FC"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                        <Border Grid.Column="1" Background="#304262" Height="34" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="4,0,0,0" ToolTip="{Binding WeeklyReset}">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource Glyph}" FontSize="13" Foreground="#B7CAE8" Text="&#xE787;" Margin="0,0,5,0"/>
+                                <TextBlock Text="{DynamicResource UiWeekly}" FontSize="13" FontWeight="SemiBold" Foreground="#DCE7FA" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding WeeklyReset}" FontWeight="Bold" HorizontalAlignment="Center" Foreground="#64F7AF" FontSize="13.5" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Grid>
+                    <Button Grid.Column="3" Style="{StaticResource Tool}" MinWidth="25" Content="&#xE712;" FontSize="17" Click="Details_Click" ToolTip="{DynamicResource UiMore}" AutomationProperties.Name="{DynamicResource UiMore}"/>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+    <Border x:Name="ShellBorder" BorderThickness="1" BorderBrush="#7096D4" CornerRadius="14" Background="{StaticResource ShellFill}">
+        <Grid x:Name="Root">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Border x:Name="Header" Background="{StaticResource HeaderFill}" Height="71" CornerRadius="13,13,0,0" BorderBrush="#27395A" BorderThickness="0,0,0,1" MouseLeftButtonDown="DragHeader">
+                <DockPanel Margin="10,0,9,0" LastChildFill="True">
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                        <Button x:Name="PinButton" Style="{StaticResource Tool}" Content="&#xE718;" Click="Pin_Click" ToolTip="{DynamicResource UiPin}" AutomationProperties.Name="{DynamicResource UiPin}"/>
+                        <Border x:Name="Spacer" Width="19" IsHitTestVisible="False"/>
+                        <Button x:Name="MinButton" Style="{StaticResource Tool}" Width="46" Content="&#xE921;" Click="Minimize_Click" ToolTip="{DynamicResource UiMin}" AutomationProperties.Name="{DynamicResource UiMin}"/>
+                        <Button x:Name="MaxButton" Style="{StaticResource Tool}" Width="46" Content="&#xE922;" Click="Maximize_Click" ToolTip="{DynamicResource UiMax}" AutomationProperties.Name="{DynamicResource UiMax}"/>
+                        <Button x:Name="CloseButton" Style="{StaticResource Tool}" Content="&#xE8BB;" Click="Close_Click" ToolTip="{DynamicResource UiExit}" AutomationProperties.Name="{DynamicResource UiExit}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Image x:Name="Logo" Source="Resources/Monitor.png" Height="51" Margin="8,0,11,0"/>
+                        <TextBlock x:Name="Brand" Text="AI QUOTA MONITOR" Foreground="White" FontSize="21" FontWeight="Bold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <Grid Grid.Row="1" x:Name="Full">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="18*" MinWidth="174" MaxWidth="225"/><ColumnDefinition Width="82*"/></Grid.ColumnDefinitions>
+                <Border CornerRadius="0,0,0,13" BorderThickness="0,0,1,0" BorderBrush="#283959">
+                    <Border.Background><ImageBrush ImageSource="Resources/Waves.png" Viewbox="0,0.12,0.145,0.74" ViewboxUnits="RelativeToBoundingBox" Stretch="Fill"/></Border.Background>
+                    <Grid Background="{StaticResource SidebarWave}">
+                        <StackPanel Margin="11,32,11,0">
+                            <RadioButton x:Name="DashboardTab" GroupName="Section" Tag="&#xE80F;" Style="{StaticResource Nav}" Content="{DynamicResource UiDashboard}" IsChecked="True" Checked="Navigate"/>
+                            <RadioButton x:Name="AccountsTab" GroupName="Section" Tag="&#xE77B;" Style="{StaticResource Nav}" Content="{DynamicResource UiAccounts}" Checked="Navigate"/>
+                            <RadioButton x:Name="SettingsTab" GroupName="Section" Tag="&#xE713;" Style="{StaticResource Nav}" Content="{DynamicResource UiSettings}" Checked="Navigate"/>
+                            <RadioButton x:Name="AboutTab" GroupName="Section" Tag="&#xE946;" Style="{StaticResource Nav}" Content="{DynamicResource UiAbout}" Checked="Navigate"/>
+                        </StackPanel>
+                        <StackPanel Margin="19,0,19,18" VerticalAlignment="Bottom">
+                            <StackPanel Orientation="Horizontal" Margin="5,0,0,0" VerticalAlignment="Center">
+                                <Ellipse x:Name="ConnectionDot" Width="10" Height="10" Fill="{StaticResource NeutralBrush}" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="v1.0.0" FontSize="12.5" FontWeight="SemiBold" Foreground="#B7CAE8" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="ConnectionText" Text="{DynamicResource UiConnection}" FontSize="12.5" Foreground="#A5CFFF" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Grid Grid.Column="1" Margin="21,0,19,0">
+                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <Grid x:Name="Dashboard">
+                        <Grid.RowDefinitions><RowDefinition Height="102"/><RowDefinition Height="81"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Text="{DynamicResource UiHeading}" Style="{StaticResource PageHeading}" HorizontalAlignment="Left"/>
+                                <TextBlock Text="{DynamicResource UiSubtitle}" Style="{StaticResource Caption}" Margin="0,6,0,0" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Grid.Column="1" VerticalAlignment="Center">
+                                <Button x:Name="IntervalButton" Height="43" Click="IntervalMenu_Click" IsEnabled="False" Padding="14,8" Margin="0,0,12,0" ToolTip="{DynamicResource UiAuto}">
+                                    <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding Interval}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/><TextBlock Style="{StaticResource Glyph}" FontSize="12" Text="&#xE70D;" Margin="9,1,0,0"/></StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource PrimaryButton}" Click="Refresh_Click" IsEnabled="{Binding Ready}" Height="43" ToolTip="{DynamicResource UiRefreshHint}">
+                                    <StackPanel Orientation="Horizontal"><TextBlock Text="{DynamicResource UiRefresh}" FontSize="14"/><TextBlock Style="{StaticResource Glyph}" Text="&#xE72C;" Margin="10,0,0,0" Foreground="#70E6FF"/></StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                        <UniformGrid Columns="4" Grid.Row="1" Margin="-7,0,-4,0">
+                            <Border Style="{StaticResource Stat}" Background="#14234A">
+                                <DockPanel VerticalAlignment="Center">
+                                    <Border CornerRadius="16" Background="#173D7C" Width="47" Height="48" Margin="0,0,12,0">
+                                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE77B;" Foreground="#58DEFF" FontSize="26"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Accounts.Count}" FontSize="25" FontWeight="Bold"/>
+                                        <TextBlock Text="{DynamicResource UiMonitored}" FontSize="13.5" FontWeight="SemiBold" Foreground="#DCEBFF" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Stat}" Background="#102F34">
+                                <DockPanel VerticalAlignment="Center">
+                                    <Border CornerRadius="16" Background="#124D40" Width="47" Height="48" Margin="0,0,12,0">
+                                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE73E;" Foreground="#34E87D" FontSize="26"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding ActiveCount}" FontSize="25" FontWeight="Bold"/>
+                                        <TextBlock Text="{DynamicResource UiActive}" FontSize="13.5" FontWeight="SemiBold" Foreground="#DCEBFF" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Stat}" Background="#15213B" ToolTip="{Binding LowestQuotaDetail}">
+                                <DockPanel VerticalAlignment="Center">
+                                    <Border CornerRadius="16" Background="#493F2C" Width="47" Height="48" Margin="0,0,12,0">
+                                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE9D9;" Foreground="#FFD04D" FontSize="26"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding LowestQuota}" FontSize="25" FontWeight="Bold"/>
+                                        <TextBlock Text="{DynamicResource UiLowest}" FontSize="13.5" FontWeight="SemiBold" Foreground="#DCEBFF" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Stat}" Background="#131E37">
+                                <DockPanel VerticalAlignment="Center">
+                                    <Border CornerRadius="16" Background="#2B2B65" Width="47" Height="48" Margin="0,0,12,0">
+                                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE734;" Foreground="#9A89FF" FontSize="26"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding FullCount}" FontSize="25" FontWeight="Bold"/>
+                                        <TextBlock Text="{DynamicResource UiFull}" FontSize="13.5" FontWeight="SemiBold" Foreground="#DCEBFF" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </UniformGrid>
+                        <Grid Grid.Row="2" Margin="0,20,0,4">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+                                <ItemsControl ItemsSource="{Binding Accounts}" ItemTemplate="{StaticResource AccountTemplate}"/>
+                            </ScrollViewer>
+                            <TextBlock VerticalAlignment="Center" HorizontalAlignment="Center" Text="{DynamicResource UiEmpty}" IsHitTestVisible="False">
+                                <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers><DataTrigger Binding="{Binding Accounts.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                </Style></TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </Grid>
+                    <DockPanel x:Name="Accounts" Visibility="Collapsed" Margin="0,24,0,10">
+                        <Grid DockPanel.Dock="Top" Margin="0,0,0,18">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Style="{StaticResource PageHeading}" Text="{DynamicResource UiAccounts}"/>
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="{DynamicResource UiHint}" Margin="0,7,0,0" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="{DynamicResource UiCleanup}" Padding="14,8" VerticalAlignment="Center"
+                                    IsEnabled="{Binding Ready}" Click="Cleanup_Click" ToolTip="{DynamicResource UiCleanupHint}"/>
+                        </Grid>
+                        <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,0,16">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="{DynamicResource UiAdd}" Style="{StaticResource PrimaryButton}" Margin="14,0,0,0" IsEnabled="{Binding Ready}" Click="Add_Click"/>
+                                <TextBlock Text="{DynamicResource UiName}" VerticalAlignment="Center" Margin="0,0,14,0" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBox x:Name="AccountName" MaxLength="48" IsEnabled="{Binding Ready}" AutomationProperties.Name="{DynamicResource UiName}"/>
+                            </DockPanel>
+                        </Border>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsControl ItemsSource="{Binding Accounts}">
+                            <ItemsControl.ItemTemplate><DataTemplate>
+                                <Border Style="{StaticResource AccountRow}" Padding="15,10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="52*"/>
+                                            <ColumnDefinition Width="48"/>
+                                            <ColumnDefinition Width="48*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid Grid.Column="0" VerticalAlignment="Center">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="56"/>
+                                                <ColumnDefinition Width="88"/>
+                                                <ColumnDefinition Width="70"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <ContentControl Grid.Column="0" Width="44" Height="44" Content="{Binding}" ContentTemplate="{StaticResource Avatar}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" FontSize="15" FontWeight="Bold" Text="{Binding Account.DisplayName}" Margin="0,0,10,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Account.DisplayName}"/>
+                                            <Border Grid.Column="2" Style="{StaticResource PlanChip}"
+                                                    Visibility="{Binding HasPlan, Converter={StaticResource BoolVisibility}}" ToolTip="{Binding PlanLabel}">
+                                                <TextBlock Style="{StaticResource PlanChipText}" Text="{Binding PlanShortLabel}"/>
+                                            </Border>
+                                            <TextBlock Grid.Column="3" Style="{StaticResource AccountAddressText}" Text="{Binding MaskedAddress}"
+                                                       Margin="0,0,8,0" ToolTip="{Binding MaskedAddress}"
+                                                       Visibility="{Binding HasAddress, Converter={StaticResource BoolVisibility}}"/>
+                                        </Grid>
+                                        <Button Grid.Column="1" Click="Reveal_Click" Tag="{Binding}"
+                                                Style="{StaticResource Tool}" Width="34" Height="34" MinWidth="34"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                ToolTip="{DynamicResource UiReveal}"
+                                                AutomationProperties.Name="{DynamicResource UiReveal}"
+                                                Visibility="{Binding HasAddress, Converter={StaticResource BoolVisibility}}">
+                                            <Viewbox Width="18" Height="18" Stretch="Uniform">
+                                                <Canvas Width="24" Height="24">
+                                                    <Path Data="M2,12 C5,6 9,3.5 12,3.5 C15,3.5 19,6 22,12 C19,18 15,20.5 12,20.5 C9,20.5 5,18 2,12 Z"
+                                                          Stroke="#7DD3FC" StrokeThickness="1.8" Fill="Transparent" StrokeLineJoin="Round"/>
+                                                    <Ellipse Canvas.Left="9" Canvas.Top="9" Width="6" Height="6" Fill="#7DD3FC"/>
+                                                </Canvas>
+                                            </Viewbox>
+                                        </Button>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Click="Link_Click" Tag="{Binding Account.Id}" Content="{DynamicResource UiLink}"
+                                                Style="{StaticResource PrimaryButton}" Padding="14,9" Margin="0,0,8,0"
+                                                IsEnabled="{Binding DataContext.Ready,RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                            <Button Click="Details_Click" Content="{DynamicResource UiDetails}" Padding="14,9" Margin="0,0,8,0"/>
+                                            <Button Click="Remove_Click" Tag="{Binding Account.Id}" Content="{DynamicResource UiRemove}" Padding="14,9" Foreground="#FFA1AA"
+                                                IsEnabled="{Binding DataContext.Ready,RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl></ScrollViewer>
+                    </DockPanel>
+                    <ScrollViewer x:Name="Settings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="0,24,0,8">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource PageHeading}" Text="{DynamicResource UiSettings}" Margin="0,0,0,20"/>
+                            <TextBlock x:Name="Unsaved" Visibility="Collapsed" FontSize="13.5" FontWeight="SemiBold" Foreground="#FFCB31" TextWrapping="Wrap" HorizontalAlignment="Left" FlowDirection="{DynamicResource TextDirection}" Text="{DynamicResource UiUnsaved}" Margin="0,0,0,8"/>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,13">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Button x:Name="English" Tag="en" Content="English" Click="Language_Click" Width="105"/>
+                                        <Button x:Name="Arabic" Tag="ar" Content="العربية" Click="Language_Click" Width="105" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{DynamicResource UiLanguage}" FontSize="16.5" FontWeight="SemiBold" HorizontalAlignment="Left" VerticalAlignment="Center" FlowDirection="{DynamicResource TextDirection}"/>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,13">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Background="#081328" CornerRadius="10" Padding="3" BorderBrush="#304A72" BorderThickness="1" VerticalAlignment="Center" Margin="14,0,0,0">
+                                    <StackPanel Orientation="Horizontal" x:Name="PinChoices">
+                                        <RadioButton x:Name="PinOn" GroupName="Pin" Style="{StaticResource SettingChoice}" Content="ON" Checked="Choice_Checked" AutomationProperties.HelpText="{DynamicResource UiPin}"/>
+                                        <RadioButton x:Name="PinOff" GroupName="Pin" Style="{StaticResource SettingChoice}" Content="OFF" Checked="Choice_Checked" AutomationProperties.HelpText="{DynamicResource UiPin}"/>
+                                    </StackPanel>
+                                </Border>
+                                    <TextBlock Text="{DynamicResource UiPin}" FontSize="16.5" FontWeight="SemiBold" HorizontalAlignment="Left" VerticalAlignment="Center" FlowDirection="{DynamicResource TextDirection}"/>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,13">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Background="#081328" CornerRadius="10" Padding="3" BorderBrush="#304A72" BorderThickness="1" VerticalAlignment="Center" Margin="14,0,0,0">
+                                    <StackPanel Orientation="Horizontal" x:Name="TrayChoices">
+                                        <RadioButton x:Name="TrayOn" GroupName="Tray" Style="{StaticResource SettingChoice}" Content="ON" Checked="Choice_Checked" AutomationProperties.HelpText="{DynamicResource UiCloseToTray}"/>
+                                        <RadioButton x:Name="TrayOff" GroupName="Tray" Style="{StaticResource SettingChoice}" Content="OFF" Checked="Choice_Checked" AutomationProperties.HelpText="{DynamicResource UiCloseToTray}"/>
+                                    </StackPanel>
+                                </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource UiCloseToTray}" FontSize="16.5" FontWeight="SemiBold" HorizontalAlignment="Left" FlowDirection="{DynamicResource TextDirection}"/>
+                                        <TextBlock Style="{StaticResource Caption}" x:Name="TrayHint" Text="{DynamicResource UiTrayHint}" TextWrapping="Wrap" Margin="0,5,0,0" HorizontalAlignment="Left"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,13">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Background="#081328" CornerRadius="10" Padding="3" BorderBrush="#304A72" BorderThickness="1" VerticalAlignment="Center" Margin="14,0,0,0">
+                                    <StackPanel Orientation="Horizontal" x:Name="StartupChoices">
+                                        <RadioButton x:Name="StartupOn" GroupName="Startup" Style="{StaticResource SettingChoice}" Content="ON" IsEnabled="False" Checked="Startup_Checked" AutomationProperties.HelpText="{DynamicResource UiStartWithWindows}"/>
+                                        <RadioButton x:Name="StartupOff" GroupName="Startup" Style="{StaticResource SettingChoice}" Content="OFF" IsEnabled="False" IsChecked="True" Checked="Startup_Checked" AutomationProperties.HelpText="{DynamicResource UiStartWithWindows}"/>
+                                    </StackPanel>
+                                </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource UiStartWithWindows}" FontSize="16.5" FontWeight="SemiBold" HorizontalAlignment="Left" FlowDirection="{DynamicResource TextDirection}"/>
+                                        <TextBlock Style="{StaticResource Caption}" Text="{DynamicResource UiStartWithWindowsHint}" TextWrapping="Wrap" Margin="0,5,0,0" HorizontalAlignment="Left"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,13">
+                                <DockPanel>
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="14,0,0,0">
+                                        <Button x:Name="CliCopyButton" IsEnabled="False" Content="{DynamicResource UiCliCopy}" Click="CopyCliCommand_Click" Padding="12,8" Margin="0,0,8,0"/>
+                                        <Button x:Name="CliDownloadButton" IsEnabled="False" Content="{DynamicResource UiCliDownload}" Click="OpenCliDownload_Click" Padding="12,8" Margin="0,0,8,0"/>
+                                        <Button Content="{DynamicResource UiCliCheck}" Click="CheckCli_Click" Style="{StaticResource PrimaryButton}" Padding="12,8"/>
+                                    </StackPanel>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="{DynamicResource UiCliTitle}" FontSize="16.5" FontWeight="SemiBold" HorizontalAlignment="Left" VerticalAlignment="Center" FlowDirection="{DynamicResource TextDirection}"/>
+                                            <Border Background="#0B1830" BorderBrush="#2A4067" BorderThickness="1" CornerRadius="10" Padding="9,3" Margin="12,0,0,0" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Ellipse x:Name="CliStatusDot" Width="8" Height="8" Fill="{StaticResource WarnBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                    <TextBlock x:Name="CliStatusText" Text="…" FontSize="12" FontWeight="SemiBold" Foreground="#DCEBFF" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Style="{StaticResource Caption}" Text="{DynamicResource UiCliHint}" TextWrapping="Wrap" Margin="0,5,0,0" HorizontalAlignment="Left"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}">
+                                <DockPanel>
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                        <Button Content="{DynamicResource UiFloating}" Click="Floating_Click" Margin="0,0,8,0"/>
+                                        <Button Content="{DynamicResource UiMini}" Click="Mini_Click"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{DynamicResource UiWindow}" FontSize="16.5" FontWeight="SemiBold" HorizontalAlignment="Left" VerticalAlignment="Center" FlowDirection="{DynamicResource TextDirection}"/>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <ScrollViewer x:Name="About" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel HorizontalAlignment="Center" Margin="18,42,18,15" MaxWidth="530">
+                            <Image Source="Resources/Monitor.png" Height="117"/>
+                            <TextBlock Text="AI QUOTA MONITOR" FontSize="28" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,15,0,4"/>
+                            <TextBlock Text="v1.0.0   /   Google Antigravity" Foreground="#74DFFF" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            <TextBlock Style="{StaticResource Caption}" Text="{DynamicResource UiExplain}" TextAlignment="Center" Margin="0,24,0,14" FontSize="15" LineHeight="26" Foreground="#C8D8F2"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+                                <Button Click="Diagnostics_Click" Content="{DynamicResource UiDiagnostics}"/>
+                                <Button Click="Exit_Click" Content="{DynamicResource UiQuit}" Margin="8,0,0,0"/>
+                            </StackPanel>
+                            <Border Height="1" Width="176" Background="#223454" HorizontalAlignment="Center" Margin="0,24,0,14"/>
+                            <TextBlock Text="Built by" FontSize="12" FontWeight="SemiBold" Foreground="#839BC2" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                            <p:PixelWordmark x:Name="BrandWordmark" Text="ZACKCODE" SplitIndex="4" CellSize="6" LetterGap="8" HorizontalAlignment="Center"/>
+                            <TextBlock Text="&#x00A9; 2026 ZackCode" FontSize="11.5" Foreground="#637CA3" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Border Grid.Row="1" Background="{StaticResource HeaderFill}" CornerRadius="16" Padding="12,8" Margin="-9,4,-9,8" BorderBrush="#263855" BorderThickness="1">
+                        <DockPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Right">
+                                <Button Click="Floating_Click" ToolTip="{DynamicResource UiFloating}" Margin="8,0,6,0" Padding="10,6"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A7;" Style="{StaticResource Glyph}" Margin="0,0,8,0"/><TextBlock Text="{DynamicResource UiFloating}" VerticalAlignment="Center"/></StackPanel></Button>
+                                <Button Click="Mini_Click" ToolTip="{DynamicResource UiMini}" Padding="10,6"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xECA5;" Style="{StaticResource Glyph}" Margin="0,0,8,0"/><TextBlock Text="{DynamicResource UiMini}" VerticalAlignment="Center"/></StackPanel></Button>
+                                <Button x:Name="TrayButton" Click="Hide_Click" Style="{StaticResource Tool}" Content="&#xE70D;" ToolTip="{DynamicResource UiTray}" AutomationProperties.Name="{DynamicResource UiTray}" Margin="5,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock Text="{DynamicResource UiAccountsCount}" FontSize="13" FontWeight="SemiBold" Foreground="#A9BAD5" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding Accounts.Count}" FontSize="13" Foreground="#DCEBFF" Margin="0,0,14,0" VerticalAlignment="Center" FontWeight="Bold"/>
+                            <TextBlock Text="{Binding Message}" FontSize="13" FlowDirection="{DynamicResource TextDirection}" TextAlignment="Left" ToolTip="{Binding Message}" TextTrimming="CharacterEllipsis" Foreground="#C9D9F3" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+            <Grid x:Name="Compact" Grid.Row="1" Visibility="Collapsed" Margin="12,5,12,8">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <DockPanel Margin="0,0,0,6">
+                    <UniformGrid Columns="2" x:Name="CompactLabels" DockPanel.Dock="Right" Width="168">
+                        <TextBlock Text="5h" FontSize="13" FontWeight="SemiBold" Foreground="#D6E4FA" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource UiWeekly}" FontSize="13" FontWeight="SemiBold" Foreground="#D6E4FA" HorizontalAlignment="Center"/>
+                    </UniformGrid>
+                    <TextBlock Text="Gemini" FontSize="13.5" HorizontalAlignment="Left" Foreground="#76D8FF" FontWeight="Bold"/>
+                </DockPanel>
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Accounts}" ItemTemplate="{StaticResource CompactRow}"/>
+                </ScrollViewer>
+                <TextBlock x:Name="CompactEmpty" Text="{DynamicResource UiCompactEmpty}" FontSize="13.5" FontWeight="SemiBold" Foreground="#C4D4EE" TextWrapping="Wrap" TextAlignment="Center" Grid.Row="1" VerticalAlignment="Center" Margin="5"/>
+                <DockPanel Grid.Row="2" Margin="0,6,0,0">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Tool}" Click="AddShortcut_Click" Content="&#xE710;" IsEnabled="{Binding Ready}" ToolTip="{DynamicResource UiAdd}" AutomationProperties.Name="{DynamicResource UiAdd}"/>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Tool}" Click="SwitchCompact" x:Name="Swap" Content="&#xECA5;" ToolTip="{DynamicResource UiWindow}" AutomationProperties.Name="{DynamicResource UiWindow}"/>
+                    <Button Style="{StaticResource Tool}" Content="&#xE80F;" HorizontalAlignment="Left" Click="Back_Click" ToolTip="{DynamicResource UiBack}" AutomationProperties.Name="{DynamicResource UiBack}"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <Ellipse x:Name="CompactConnectionDot" Width="8" Height="8" Fill="{StaticResource NeutralBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="CompactConnectionText" Text="{DynamicResource UiConnection}" FontSize="12" Foreground="#A5CFFF" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </DockPanel>
+            </Grid>
+            <Grid Grid.RowSpan="2" Background="#B4030815" x:Name="Overlay" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
+                <Border Background="{StaticResource ShellFill}" BorderThickness="1" BorderBrush="#5383C9" CornerRadius="17" Width="540" VerticalAlignment="Center" Padding="20">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                            <Button DockPanel.Dock="Right" x:Name="Dismiss" Style="{StaticResource Tool}" Content="&#xE8BB;" Click="Dismiss_Click" ToolTip="{DynamicResource UiClose}" AutomationProperties.Name="{DynamicResource UiClose}"/>
+                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Avatar}" Width="46" Height="46"/>
+                            <StackPanel Margin="13,0,0,0" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Account.DisplayName}" FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource PlanChip}" Margin="12,0,0,0"
+                                            Visibility="{Binding HasPlan, Converter={StaticResource BoolVisibility}}" ToolTip="{Binding PlanLabel}">
+                                        <TextBlock Style="{StaticResource PlanChipText}" Text="{Binding PlanShortLabel}"/>
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Text="{Binding Status}" FontSize="13" FontWeight="SemiBold" Foreground="#91DFFF" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource UiLast}" FontSize="13" FontWeight="SemiBold" Foreground="#DCE7FA"/>
+                                <TextBlock Text="{Binding LastRead}" FontSize="13" Margin="8,0,0,0" Foreground="#F1F5FF"/>
+                                <TextBlock Text="·" FontSize="13" Margin="8,0" Foreground="#5A759E"/>
+                                <TextBlock Text="{Binding LocalizedAge}" FontSize="13" Foreground="#9FB6DB"/>
+                            </StackPanel>
+                            <TextBlock FlowDirection="{DynamicResource TextDirection}" HorizontalAlignment="Left" Text="{DynamicResource UiShared}" FontSize="13" Foreground="#9FB6DB" Margin="0,8,0,0"/>
+                        </StackPanel>
+                        <ScrollViewer MaxHeight="312" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding Groups}">
+                                <ItemsControl.ItemTemplate><DataTemplate>
+                                    <Border Style="{StaticResource AccountRow}" Padding="14,10"><StackPanel>
+                                        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ModelName}"/>
+                                        <ItemsControl ItemsSource="{Binding Buckets}">
+                                            <ItemsControl.ItemTemplate><DataTemplate>
+                                                <Grid Margin="0,10,0,0">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="82"/><ColumnDefinition Width="175"/></Grid.ColumnDefinitions>
+                                                    <TextBlock x:Name="DetailPeriod" Text="{Binding Label}" FontSize="13.5" FontWeight="SemiBold" Foreground="#DCE7FA" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Display.Text}" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                                <Setter Property="Foreground" Value="{StaticResource NeutralBrush}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Display.Tone}" Value="High"><Setter Property="Foreground" Value="{StaticResource GoodBrush}"/></DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Display.Tone}" Value="Medium"><Setter Property="Foreground" Value="{StaticResource WarnBrush}"/></DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Display.Tone}" Value="Low"><Setter Property="Foreground" Value="{StaticResource BadBrush}"/></DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <TextBlock Grid.Column="2" Text="{Binding ShortReset}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextAlignment="Right" TextWrapping="Wrap">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                                <Setter Property="Foreground" Value="#7B92B8"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding HasActiveReset}" Value="True"><Setter Property="Foreground" Value="#8CD8FF"/></DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Grid>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding Weekly}" Value="True"><Setter TargetName="DetailPeriod" Property="Text" Value="{DynamicResource UiWeekly}"/></DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate></ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel></Border>
+                                </DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </Grid>
+            <Grid Grid.RowSpan="2" Background="#B4030815" x:Name="CustomIntervalOverlay" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
+                <Border Background="{StaticResource ShellFill}" BorderThickness="1" BorderBrush="#5383C9" CornerRadius="17" Width="400" VerticalAlignment="Center" Padding="22">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Tool}" Content="&#xE8BB;" Click="CancelCustomInterval_Click" ToolTip="{DynamicResource UiClose}" AutomationProperties.Name="{DynamicResource UiClose}"/>
+                            <TextBlock Text="{DynamicResource UiCustomIntervalTitle}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Left" VerticalAlignment="Center" FlowDirection="{DynamicResource TextDirection}"/>
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Caption}" Text="{DynamicResource UiCustomIntervalHint}" Margin="0,2,0,14" HorizontalAlignment="Left"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="{DynamicResource UiMinutes}" VerticalAlignment="Center" Margin="0,0,14,0" FontSize="14" FontWeight="SemiBold" FlowDirection="{DynamicResource TextDirection}"/>
+                            <TextBox x:Name="CustomIntervalInput" MaxLength="4" Width="110" KeyDown="CustomInterval_KeyDown" AutomationProperties.Name="{DynamicResource UiMinutes}"/>
+                        </StackPanel>
+                        <TextBlock x:Name="CustomIntervalError" Foreground="#FF808B" FontSize="13" FontWeight="SemiBold" Visibility="Collapsed" TextWrapping="Wrap" HorizontalAlignment="Left" Margin="0,2,0,10" FlowDirection="{DynamicResource TextDirection}"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                            <Button Content="{DynamicResource UiCancel}" Click="CancelCustomInterval_Click" Margin="0,0,10,0"/>
+                            <Button Style="{StaticResource PrimaryButton}" Content="{DynamicResource UiSave}" Click="SaveCustomInterval_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <Grid Grid.RowSpan="2" Background="#B4030815" x:Name="CliSetupOverlay" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
+                <Border Background="{StaticResource ShellFill}" BorderThickness="1" BorderBrush="#5383C9" CornerRadius="17" Width="520" VerticalAlignment="Center" Padding="22">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Tool}" Content="&#xE8BB;" Click="DismissCliSetup_Click" ToolTip="{DynamicResource UiClose}" AutomationProperties.Name="{DynamicResource UiClose}"/>
+                            <TextBlock Text="{DynamicResource UiCliMissingTitle}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Left" VerticalAlignment="Center" FlowDirection="{DynamicResource TextDirection}"/>
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Caption}" Text="{DynamicResource UiCliMissingExplain}" Margin="0,2,0,14" HorizontalAlignment="Left" LineHeight="22"/>
+                        <TextBlock Text="{DynamicResource UiCliCommandCaption}" FontSize="12.5" FontWeight="SemiBold" Foreground="#A9BAD5" Margin="0,0,0,6" HorizontalAlignment="Left" FlowDirection="{DynamicResource TextDirection}"/>
+                        <Border Background="#071124" BorderBrush="#2D466E" BorderThickness="1" CornerRadius="10" Padding="12,9" Margin="0,0,0,10">
+                            <TextBlock x:Name="CliSetupCommand" FontFamily="Consolas" FontSize="13" Foreground="#7DD3FC" TextWrapping="Wrap"/>
+                        </Border>
+                        <TextBlock x:Name="CliSetupDiagnostics" Foreground="#B7CAE8" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,12" HorizontalAlignment="Left"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                            <Button Content="{DynamicResource UiCliCopy}" Click="CopyCliCommand_Click" Margin="0,0,8,0"/>
+                            <Button Content="{DynamicResource UiCliDownload}" Click="OpenCliDownload_Click" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource PrimaryButton}" Content="{DynamicResource UiCliCheck}" Click="CheckCli_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <Border x:Name="ShutdownPanel" Grid.RowSpan="2" Background="{StaticResource ShellFill}" Visibility="Collapsed">
+                <StackPanel VerticalAlignment="Center" Margin="12">
+                    <TextBlock x:Name="ShutdownText" FontSize="14.5" FontWeight="SemiBold" Foreground="#DCEBFF" FlowDirection="{DynamicResource TextDirection}" TextAlignment="Center" TextWrapping="Wrap"/>
+                    <Button x:Name="RetryExit" Content="{DynamicResource UiRetryExit}" Click="Exit_Click" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>AiQuotaMonitor</RootNamespace>
+    <AssemblyName>AI QUOTA MONITOR</AssemblyName>
+    <AssemblyTitle>AI QUOTA MONITOR</AssemblyTitle>
+    <Product>AI QUOTA MONITOR</Product>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Company>ZackCode</Company>
+    <Authors>ZackCode</Authors>
+    <Copyright>© 2026 ZackCode</Copyright>
+    <Description>Compact Windows desktop quota monitor for Google Antigravity accounts.</Description>
+    <ApplicationIcon>Resources\Monitor.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+    <Resource Include="Resources\*.png;Resources\Monitor.ico" />
+    <InternalsVisibleTo Include="AiQuotaMonitor.Tests" />
+  </ItemGroup>
+
+</Project>

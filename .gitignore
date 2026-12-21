@@ -1,0 +1,52 @@
+# Build outputs
+bin/
+obj/
+publish/
+artifacts/
+*.dll
+*.exe
+*.pdb
+*.cache
+*.log
+test-results/
+TestResults/
+*.nupkg
+*.snupkg
+
+# Visual Studio / IDE caches
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.sln.docstates
+*.userprefs
+*.DotSettings.user
+
+# OS / temporary files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+
+# Local configuration, secrets, and credentials
+.env
+.env.*
+*.pfx
+*.p12
+*.cer
+secrets.json
+settings.local.json
+accounts.json
+cli-approval.json
+quota-cache.json
+profiles/
+
+# Local workspace-only documents and private visual identity (do not publish)
+ZackCode/
+AGENTS.md
+AI-QUOTA-MONITOR.html
